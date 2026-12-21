@@ -14,22 +14,33 @@ def get_firebase_app():
     except ValueError:
         pass
 
-    service_account_path = settings.FIREBASE_SERVICE_ACCOUNT_PATH
+    service_account_path = (settings.FIREBASE_SERVICE_ACCOUNT_PATH or "").strip()
+    service_account_json = (settings.FIREBASE_SERVICE_ACCOUNT_JSON or "").strip()
 
-    if not service_account_path:
+    if service_account_path:
+        service_account_file = Path(service_account_path)
+
+        if not service_account_file.is_file():
+            raise FileNotFoundError(
+                f"Firebase service-account file was not found at {service_account_path}. "
+                "Upload it under Render Secret Files or set FIREBASE_SERVICE_ACCOUNT_JSON."
+            )
+
+        with service_account_file.open("r", encoding="utf-8") as file:
+            service_account_data = json.load(file)
+
+        credential = credentials.Certificate(str(service_account_file))
+
+    elif service_account_json:
+        service_account_data = json.loads(service_account_json)
+        credential = credentials.Certificate(service_account_data)
+
+    else:
         raise RuntimeError(
-            "FIREBASE_SERVICE_ACCOUNT_PATH is missing from .env"
+            "Firebase Admin credentials are missing. "
+            "Set FIREBASE_SERVICE_ACCOUNT_PATH (with a Secret File) "
+            "or FIREBASE_SERVICE_ACCOUNT_JSON in Render Environment."
         )
-
-    service_account_file = Path(service_account_path)
-
-    if not service_account_file.is_file():
-        raise FileNotFoundError(
-            "Firebase service-account file was not found."
-        )
-
-    with service_account_file.open("r", encoding="utf-8") as file:
-        service_account_data = json.load(file)
 
     service_account_project = service_account_data.get("project_id")
 
@@ -47,10 +58,6 @@ def get_firebase_app():
         raise RuntimeError(
             "Firebase project ID does not match the service account."
         )
-
-    credential = credentials.Certificate(
-        str(service_account_file)
-    )
 
     return firebase_admin.initialize_app(
         credential,

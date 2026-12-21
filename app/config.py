@@ -47,6 +47,11 @@ class Settings:
         ""
     )
 
+    FIREBASE_SERVICE_ACCOUNT_JSON = os.getenv(
+        "FIREBASE_SERVICE_ACCOUNT_JSON",
+        ""
+    )
+
 
 settings = Settings()
 

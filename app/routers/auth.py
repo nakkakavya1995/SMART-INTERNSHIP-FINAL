@@ -1,3 +1,5 @@
+import json
+import logging
 import secrets
 
 from fastapi.responses import JSONResponse
@@ -341,7 +343,19 @@ async def google_auth(
             content={"detail": "Invalid Google authentication request."}
         )
 
+    except (RuntimeError, FileNotFoundError, json.JSONDecodeError) as exc:
+        db.rollback()
+        logging.warning("Google auth configuration error: %s", exc)
+        return JSONResponse(
+            status_code=503,
+            content={"detail": str(exc)}
+        )
+
     except Exception:
         db.rollback()
-        raise
+        logging.exception("Unexpected error during Google authentication")
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Server error during Google authentication. Check server logs."}
+        )
 

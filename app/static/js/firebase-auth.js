@@ -1,5 +1,5 @@
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
 import {
     getAuth,
@@ -26,7 +26,7 @@ if (googleButton) {
 
             const firebaseConfig = await configResponse.json();
 
-            const firebaseApp = initializeApp(firebaseConfig);
+            const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
             const auth = getAuth(firebaseApp);
 
             const provider = new GoogleAuthProvider();
@@ -55,7 +55,14 @@ if (googleButton) {
                 })
             });
 
-            const data = await response.json();
+            const rawText = await response.text();
+            let data = {};
+
+            try {
+                data = rawText ? JSON.parse(rawText) : {};
+            } catch {
+                data = { detail: rawText || `Server error (${response.status})` };
+            }
 
             if (!response.ok) {
                 throw new Error(
